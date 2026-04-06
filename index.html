@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PATA - Marcador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  
+  <!-- Setup Overlay: Para juegos nuevos -->
+  <div id="setup-overlay" class="overlay active">
+    <div class="setup-card">
+      <h2 style="font-size: 2rem; margin-bottom: 2rem; text-align: center;">Marcador PATA</h2>
+      
+      <div class="setup-section">
+        <label>Número de Jugadores (2-10):</label>
+        <div id="player-count-btns" class="count-grid" style="margin-top: 1rem;">
+          <!-- Botones inyectados dinámicamente -->
+        </div>
+      </div>
+
+      <div id="player-names-section" class="setup-section" style="display: none;">
+        <label>Nombres / Equipos:</label>
+        <div id="player-inputs" class="input-list">
+          <!-- Inputs dinámicos -->
+        </div>
+      </div>
+
+      <button id="start-game-btn" class="btn-primary" style="width: 100%; justify-content: center; display: none; margin-top: 1.5rem;">¡Empezar Juego!</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1>PATA</h1>
+      <p id="game-info" style="color: var(--text-secondary)">Marcador Digital</p>
+    </header>
+
+    <div id="scoreboard" class="bajadas-grid">
+      <!-- Tarjetas de puntos -->
+    </div>
+
+    <div class="controls">
+      <button id="add-round-btn" class="btn-primary">
+        <span style="font-size: 1.25rem">+</span> Nueva Ronda
+      </button>
+      <button id="share-game-btn" class="btn-secondary">📤 Compartir</button>
+      <button id="reset-game-btn" class="btn-secondary">🔄 Reiniciar</button>
+      <button id="show-rules-btn" class="btn-secondary">📖 Reglas</button>
+    </div>
+
+    <div id="history-container">
+      <h2 style="margin-bottom: 1.5rem; font-weight: 800; font-size: 1.5rem;">Historial de Rondas</h2>
+      <div id="history-list">
+        <!-- Lista de historial -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Captura de Puntos -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 id="modal-title">Nueva Ronda</h2>
+        <button id="close-modal" class="btn-icon" style="color: white; border: none; background: transparent;">&times;</button>
+      </div>
+
+      <!-- Ida Section -->
+      <div class="modal-section">
+        <label>¿Quién finalizó la ronda? (Ida +500)</label>
+        <div id="ida-selector" class="selector-row">
+          <!-- Radio botones de nombres -->
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.05); margin: 1.5rem 0;">
+
+      <!-- Tabs de Jugador -->
+      <div id="player-selector-tab" class="selector-row sticky-tabs">
+        <!-- Pestañas de jugadores -->
+      </div>
+
+      <div id="entry-form">
+        <!-- Campos de captura -->
+      </div>
+
+      <div style="display: grid; grid-template-columns: 180px 1fr; gap: 0.75rem; margin-top: 1.5rem;">
+        <button id="cancel-entry" class="btn-secondary" style="justify-content: center;">Cancelar</button>
+        <button id="save-round" class="btn-primary" style="justify-content: center;">Guardar Jugada</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="app.js"></script>
+</body>
+</html>
