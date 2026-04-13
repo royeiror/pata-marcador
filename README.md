@@ -27,5 +27,4 @@ Si quieres que tus amigos o familia puedan abrir el marcador desde sus propios t
 - **Partida (Doble canasta)**: Registra los extras de +500 o +300.
 - **Compartir**: Envía los resultados actuales a tu grupo de WhatsApp con un solo clic.
 
----
-*Hecho para las cabañas de Majalca.*
+
