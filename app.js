@@ -158,12 +158,12 @@ function renderHistory() {
 const FIELDS = [
   { id: 'limpias', label: 'Canastas Limpias', pts: 500, type: 'counter' },
   { id: 'sucias', label: 'Canastas Sucias', pts: 300, type: 'counter' },
-  { id: 'partidaLimpia', label: 'Extras Partida Limpia', pts: 500, type: 'counter' },
-  { id: 'partidaSucia', label: 'Extras Partida Sucia', pts: 300, type: 'counter' },
-  { id: 'sieteCanastas', label: '7 o más Canastas', pts: 2000, type: 'counter' },
+  { id: 'partidaLimpia', label: 'Partida Limpia', pts: 500, type: 'canasta' },
+  { id: 'partidaSucia', label: 'Partida Sucia', pts: 300, type: 'canasta' },
+  { id: 'sieteCanastas', label: '7 o más Canastas', pts: 2000, type: 'canasta' },
   { id: 'jokerLimpia', label: 'Comodín Joker Limpia', pts: 5000, type: 'canasta' },
   { id: 'jokerSucia', label: 'Comodín Joker Sucia', pts: 2000, type: 'canasta' },
-  { id: 'patoLimpia', label: 'Comodín Pato Limpio', pts: 4000, type: 'canasta' },
+  { id: 'patoLimpia', label: 'Comodín Patos Limpio', pts: 4000, type: 'canasta' },
   { id: 'rojo3', label: '3 Rojos', pts: -200, type: 'counter' },
   { id: 'negro3', label: '3 Negros', pts: -100, type: 'counter' },
   { id: 'conteo', label: 'Conteo de Cartas (+/-)', pts: 1, type: 'input' }
@@ -320,9 +320,9 @@ Limpia: 500 | Sucia: 300
 7+ Canastas: +2000
 Partida: Doble puntos (Anota el Extra de +500 o +300)
 
-COMODINES (Penalty if failed):
+COMODINES (Castigo si no se completa):
 Joker Limpia: 5000 | Joker Sucia: 2000
-Pato Limpio: 4000
+Patos Limpia: 4000
 
 CARTAS:
 Joker: 50 | 2 y A: 20
