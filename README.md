@@ -3,7 +3,7 @@
 Marcador para el juego de cartas PATA, pensado para usarse en el celular: <https://royeiror.github.io/pata-marcador/>
 
 - De 2 a 10 jugadores o equipos.
-- Cada ronda se anota paso a paso: ida y partida, luego cada jugador, y un resumen antes de guardar.
+- Cada ronda se anota paso a paso: quién se fue, luego cada jugador, y un resumen antes de guardar.
 - Cualquier ronda se puede corregir o borrar después.
 - El juego, incluso una ronda a medio anotar, se guarda en el teléfono.
 

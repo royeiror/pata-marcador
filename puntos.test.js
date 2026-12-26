@@ -12,7 +12,6 @@ test('cada concepto vale lo que debe', () => {
   const casos = [
     [{ limpias: 1 }, 500], [{ limpias: 3 }, 1500], [{ sucias: 2 }, 600],
     [{ rojos: 2 }, -400], [{ negros: 3 }, -300],
-    [{ siete: 1 }, 2000],
     [{ jokerLimpia: 1 }, 5000], [{ jokerLimpia: -1 }, -5000],
     [{ jokerSucia: 1 }, 2000], [{ jokerSucia: -1 }, -2000],
     [{ patos: 1 }, 4000], [{ patos: -1 }, -4000],
@@ -22,24 +21,38 @@ test('cada concepto vale lo que debe', () => {
 });
 
 test('sólo Joker limpia, Joker sucia y Patos tienen castigo', () => {
-  const conCastigo = P.CAMPOS.filter((c) => c.tipo === 'premio' && !c.sinCastigo).map((c) => c.id);
+  const conCastigo = P.CAMPOS.filter((c) => c.tipo === 'premio').map((c) => c.id);
   assert.deepEqual(conCastigo, ['jokerLimpia', 'jokerSucia', 'patos']);
 });
 
-test('ida y partida dan 500 sólo a quien las tiene', () => {
-  const r = ronda([{}, {}, {}], { ida: 0, partida: 2 });
-  assert.deepEqual(P.totales(3, [r]), [500, 0, 500]);
-  assert.deepEqual(P.totales(3, [ronda([{}, {}, {}], { ida: 1, partida: 1 })]), [0, 1000, 0]);
+test('la ida da 500 sólo a quien se fue', () => {
+  assert.deepEqual(P.totales(3, [ronda([{}, {}, {}], { ida: 1 })]), [0, 500, 0]);
+  assert.deepEqual(P.totales(3, [ronda([{}, {}, {}])]), [0, 0, 0]);
+});
+
+test('7 canastas entre limpias y sucias dan 2000 una sola vez', () => {
+  for (const [limpias, sucias, esperado] of [[3, 3, 2400], [3, 4, 4700], [7, 0, 5500], [0, 7, 4100], [8, 7, 8100]]) {
+    assert.equal(P.puntosJugador(ronda([{ limpias, sucias }]), 0), esperado, `${limpias} y ${sucias}`);
+  }
+});
+
+test('rondas con partida y botón de 7: las guardadas conservan su total', () => {
+  const d = (x) => ({ ...P.datosVacios(), siete: 0, ...x });
+  const vieja = () => ({ fecha: 1, ida: 0, partida: 1, datos: [d({ limpias: 3, sucias: 4, siete: 1 }), d({ siete: 1 }), d({ limpias: 7 })] });
+  const j = P.actualizar({ rondas: [vieja()], borrador: { indice: null, ronda: vieja() } });
+  assert.deepEqual(P.totales(3, j.rondas), [5200, 2500, 3500]);
+  assert.deepEqual(P.totales(3, [j.borrador.ronda]), [5200, 0, 5500]);
+  assert.deepEqual(P.totales(3, P.actualizar(j).rondas), [5200, 2500, 3500]);
 });
 
 test('ronda completa y acumulado', () => {
   const a = ronda([
     { limpias: 2, sucias: 1, rojos: 1, cJoker: 3, cDosAs: 6, cAltas: 14, cBajas: 4, mano: 0 }, // mesa 430: 1000+300-200+430+500 = 2030
-    { sucias: 1, negros: 2, jokerLimpia: -1, cDosAs: 2, cAltas: 3, cBajas: 3, mano: 140 }, // mesa 85: 300-200-5000+85-140+500 = -4455
-  ], { ida: 0, partida: 1 });
+    { sucias: 1, negros: 2, jokerLimpia: -1, cDosAs: 2, cAltas: 3, cBajas: 3, mano: 140 }, // mesa 85: 300-200-5000+85-140 = -4955
+  ], { ida: 0 });
   const b = ronda([{ mano: 75 }, { patos: 1, cAltas: 20 }]);
-  assert.deepEqual(P.totales(2, [a]), [2030, -4455]);
-  assert.deepEqual(P.totales(2, [a, b]), [1955, -255]);
+  assert.deepEqual(P.totales(2, [a]), [2030, -4955]);
+  assert.deepEqual(P.totales(2, [a, b]), [1955, -755]);
 });
 
 test('canastas grandes con varios comodines: cada carta cuenta por su valor', () => {
@@ -76,7 +89,6 @@ test('migrar un juego anterior conserva los puntos anotados', () => {
     scores: { Ana: 1460, Beto: -3640 } }] };
   const n = P.migrarV3(v3);
   assert.deepEqual(P.totales(2, n.rondas), [1460, -3640]);
-  assert.equal(n.rondas[0].partida, 0);
-  assert.equal(n.rondas[0].datos[0].ajuste, 0);
+  assert.equal(n.rondas[0].datos[0].ajuste, 500); // la antigua "partida limpia"
   assert.equal(n.rondas[0].datos[1].ajuste, 360); // "partida sucia" (300) y conteo sin desglose (60)
 });

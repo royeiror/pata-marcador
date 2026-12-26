@@ -10,7 +10,7 @@ let editandoNombres = null;
 function cargar() {
   try {
     const actual = localStorage.getItem(CLAVE);
-    if (actual) return JSON.parse(actual);
+    if (actual) return P.actualizar(JSON.parse(actual));
     const v3 = JSON.parse(localStorage.getItem('pata_v3_state'));
     if (v3 && v3.active) return P.migrarV3(v3);
   } catch (e) { console.error('No se pudo leer el juego guardado', e); }
@@ -135,8 +135,8 @@ function reglas() {
   let desde = null;
   return h('details', {}, h('summary', {}, 'Ver reglas y valores'),
     h('table', {},
-      fila('Ida', signo(P.IDA)), fila('Partida', signo(P.PARTIDA)),
-      P.CAMPOS.map((c) => fila(c.tipo === 'carta' ? `Carta: ${c.nombre}` : c.nombre, (c.tipo === 'premio' && !c.sinCastigo ? '±' : c.puntos > 0 ? '+' : '') + fmt(c.puntos)))),
+      fila('Ida', signo(P.IDA)), fila(`${P.SIETE.canastas} o más canastas`, signo(P.SIETE.puntos)),
+      P.CAMPOS.map((c) => fila(c.tipo === 'carta' ? `Carta: ${c.nombre}` : c.nombre, (c.tipo === 'premio' ? '±' : c.puntos > 0 ? '+' : '') + fmt(c.puntos)))),
     h('p', { class: 'nota', style: 'margin:.5rem 0' }, 'Los valores con ± suman si se completan y restan si se fallan.'),
     h('table', {}, P.BAJADAS.map((b) => {
       const texto = desde === null ? `Hasta ${fmt(b.hasta)}` : b.hasta === Infinity ? `Desde ${fmt(desde)}` : `${fmt(desde)} a ${fmt(b.hasta)}`;
@@ -160,7 +160,7 @@ async function compartir() {
 }
 
 // --- Captura de una ronda ---
-// Pasos: 0 = ida y partida, 1..n = cada jugador, n+1 = resumen.
+// Pasos: 0 = ida, 1..n = cada jugador, n+1 = resumen.
 
 function abrirCaptura(indice) {
   const n = juego.jugadores.length;
@@ -198,13 +198,12 @@ function vistaCaptura() {
 
 function pasoIda() {
   const r = juego.borrador.ronda;
-  const elegir = (clave) => h('div', { class: 'opciones' }, [...juego.jugadores, 'Nadie'].map((j, i) => {
-    const valor = i < juego.jugadores.length ? i : null;
-    return h('button', { 'aria-pressed': String(r[clave] === valor), onclick: () => { r[clave] = valor; guardar(); pintar(false); } }, j);
-  }));
   return [
-    h('h2', {}, `¿Quién se fue? +${P.IDA}`), elegir('ida'),
-    h('h2', {}, `¿Quién tuvo la partida? +${P.PARTIDA}`), elegir('partida'),
+    h('h2', {}, `¿Quién se fue? +${P.IDA}`),
+    h('div', { class: 'opciones' }, [...juego.jugadores, 'Nadie'].map((j, i) => {
+      const valor = i < juego.jugadores.length ? i : null;
+      return h('button', { 'aria-pressed': String(r.ida === valor), onclick: () => { r.ida = valor; guardar(); pintar(false); } }, j);
+    })),
   ];
 }
 
@@ -212,12 +211,17 @@ function pasoJugador(i) {
   const r = juego.borrador.ronda;
   const d = r.datos[i];
   const total = h('span', {});
+  const siete = h('p', { class: 'nota num', role: 'status', style: 'margin-top:.5rem' });
   const totalMesa = h('span', { class: 'num' });
   const avisoCartas = h('p', { class: 'aviso', role: 'status' });
   const refrescar = () => {
     const p = P.puntosJugador(r, i);
     total.className = claseNum(p, 'total');
     total.textContent = signo(p);
+    const canastas = d.limpias + d.sucias;
+    siete.textContent = P.premioSiete(d)
+      ? `${canastas} canastas: ya incluye ${signo(P.SIETE.puntos)} por juntar ${P.SIETE.canastas} o más.`
+      : `${canastas} de ${P.SIETE.canastas} canastas para ganar ${signo(P.SIETE.puntos)}.`;
     totalMesa.textContent = signo(P.puntosMesa(d));
     const raro = d.mano % 5 || (d.mesaManual || 0) % 5;
     avisoCartas.textContent = raro ? 'Revisa las sumas: las cartas valen 5, 10, 20 o 50, así que deben terminar en 0 o 5.' : '';
@@ -238,13 +242,12 @@ function pasoJugador(i) {
   };
 
   const premio = (c) => {
-    const valores = c.sinCastigo ? [1] : [1, -1];
-    const botones = valores.map((v) => h('button', {
+    const botones = [1, -1].map((v) => h('button', {
       class: `num ${v < 0 ? 'falla' : ''}`, 'aria-pressed': String(d[c.id] === v),
       'aria-label': `${c.nombre} ${v > 0 ? 'completada' : 'fallada'}, ${signo(v * c.puntos)}`,
       onclick: () => {
         d[c.id] = d[c.id] === v ? 0 : v;
-        botones.forEach((x, k) => x.setAttribute('aria-pressed', String(d[c.id] === valores[k])));
+        botones.forEach((x, k) => x.setAttribute('aria-pressed', String(d[c.id] === [1, -1][k])));
         refrescar();
       },
     }, signo(v * c.puntos)));
@@ -283,11 +286,11 @@ function pasoJugador(i) {
   const manual = d.mesaManual != null;
 
   refrescar();
-  const extras = [r.ida === i && 'ida', r.partida === i && 'partida'].filter(Boolean).join(' y ');
   return [
     h('div', { class: 'cabeza' }, h('span', { class: 'crece nombre' }, juego.jugadores[i]), total),
-    extras && h('p', { class: 'nota', style: 'margin-bottom:.5rem' }, `Ya incluye ${extras}.`),
+    r.ida === i && h('p', { class: 'nota num', style: 'margin-bottom:.5rem' }, `Ya incluye ${signo(P.IDA)} de la ida.`),
     h('ul', { class: 'lista' }, P.CAMPOS.filter((c) => c.tipo === 'contador').map(contador)),
+    siete,
     h('h2', { class: 'titulo-total' }, 'Cartas en la mesa', totalMesa),
     h('div', { class: 'opciones' },
       h('button', { 'aria-pressed': String(!manual), onclick: () => usarManual(false) }, 'Contar cartas'),
@@ -315,7 +318,7 @@ function pasoResumen() {
   rondas[b.indice === null ? rondas.length : b.indice] = r;
   const tot = P.totales(juego.jugadores.length, rondas);
   return [
-    h('p', { style: 'margin-bottom:.75rem' }, `Ida: ${quien(r.ida)}. Partida: ${quien(r.partida)}.`),
+    h('p', { style: 'margin-bottom:.75rem' }, `Ida: ${quien(r.ida)}.`),
     h('ul', { class: 'lista' }, juego.jugadores.map((j, i) => {
       const p = P.puntosJugador(r, i);
       return h('li', {}, h('button', { class: 'fila', onclick: () => irA(i + 1) },

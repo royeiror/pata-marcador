@@ -2,13 +2,13 @@
 // para cambiar una regla basta con editar este archivo.
 (function (raiz) {
   const IDA = 500;      // un solo jugador por ronda
-  const PARTIDA = 500;  // un solo jugador por ronda
+  // Premio automático al juntar 7 canastas o más entre limpias y sucias.
+  const SIETE = { canastas: 7, puntos: 2000 };
 
   // tipo "contador": cantidad x puntos.
   // tipo "carta": cuántas cartas de ese valor hay en la mesa. Se cuentan todas,
   // estén o no en canastas; el premio de cada canasta va aparte.
   // tipo "premio": 1 = completado (suma), -1 = fallado (resta), 0 = no aplica.
-  // Con sinCastigo el premio sólo puede sumar.
   const CAMPOS = [
     { id: 'limpias', nombre: 'Canastas limpias', puntos: 500, tipo: 'contador' },
     { id: 'sucias', nombre: 'Canastas sucias', puntos: 300, tipo: 'contador' },
@@ -18,7 +18,6 @@
     { id: 'cDosAs', nombre: '2 y As', puntos: 20, tipo: 'carta' },
     { id: 'cAltas', nombre: '8 a K', puntos: 10, tipo: 'carta' },
     { id: 'cBajas', nombre: '4 a 7', puntos: 5, tipo: 'carta' },
-    { id: 'siete', nombre: '7 o más canastas', puntos: 2000, tipo: 'premio', sinCastigo: true },
     { id: 'jokerLimpia', nombre: 'Joker limpia', puntos: 5000, tipo: 'premio' },
     { id: 'jokerSucia', nombre: 'Joker sucia', puntos: 2000, tipo: 'premio' },
     { id: 'patos', nombre: 'Patos limpia', puntos: 4000, tipo: 'premio' },
@@ -44,7 +43,7 @@
   }
 
   const rondaVacia = (n) => ({
-    fecha: Date.now(), ida: null, partida: null,
+    fecha: Date.now(), ida: null,
     datos: Array.from({ length: n }, datosVacios),
   });
 
@@ -53,12 +52,13 @@
   const puntosMesa = (d) => (d.mesaManual != null ? d.mesaManual
     : CAMPOS.filter((c) => c.tipo === 'carta').reduce((s, c) => s + d[c.id] * c.puntos, 0));
 
+  const premioSiete = (d) => (d.limpias + d.sucias >= SIETE.canastas ? SIETE.puntos : 0);
+
   function puntosJugador(ronda, i) {
     const d = ronda.datos[i];
-    let t = d.ajuste - d.mano + puntosMesa(d);
+    let t = d.ajuste - d.mano + puntosMesa(d) + premioSiete(d);
     CAMPOS.filter((c) => c.tipo !== 'carta').forEach((c) => { t += d[c.id] * c.puntos; });
     if (ronda.ida === i) t += IDA;
-    if (ronda.partida === i) t += PARTIDA;
     return t;
   }
 
@@ -78,15 +78,13 @@
       const r = rondaVacia(nombres.length);
       r.fecha = h.timestamp;
       r.ida = indice(h.idaWinner);
-      const conPartida = nombres.filter((n) => (h.playerData[n] || {}).partidaLimpia === 'success');
-      if (conPartida.length === 1) r.partida = indice(conPartida[0]);
       nombres.forEach((n, i) => {
         const o = h.playerData[n] || {};
         const conteo = Number(o.conteo) || 0;
         Object.assign(r.datos[i], {
           limpias: o.limpias || 0, sucias: o.sucias || 0,
           rojos: o.rojo3 || 0, negros: o.negro3 || 0,
-          siete: Math.max(0, premio(o.sieteCanastas)), jokerLimpia: premio(o.jokerLimpia),
+          jokerLimpia: premio(o.jokerLimpia),
           jokerSucia: premio(o.jokerSucia), patos: premio(o.patoLimpia),
           mano: Math.max(0, -conteo),
         });
@@ -97,7 +95,24 @@
     return { jugadores: nombres, rondas, borrador: null };
   }
 
-  const api = { IDA, PARTIDA, CAMPOS, BAJADAS, bajada, datosVacios, rondaVacia, puntosMesa, puntosJugador, totales, lugares, migrarV3 };
+  // Las primeras rondas de esta versión tenían partida (+500) y un botón para
+  // las 7 canastas. Las guardadas conservan su total por medio de "ajuste";
+  // la ronda a medio anotar se calcula con las reglas actuales.
+  function actualizar(juego) {
+    const limpiar = (r, conservar) => {
+      r.datos.forEach((d, i) => {
+        if (conservar) d.ajuste += (r.partida === i ? 500 : 0) + (d.siete || 0) * SIETE.puntos - premioSiete(d);
+        delete d.siete;
+      });
+      delete r.partida;
+    };
+    juego.rondas.filter((r) => 'partida' in r).forEach((r) => limpiar(r, true));
+    const b = juego.borrador;
+    if (b && 'partida' in b.ronda) limpiar(b.ronda, b.indice !== null);
+    return juego;
+  }
+
+  const api = { IDA, SIETE, CAMPOS, BAJADAS, bajada, datosVacios, rondaVacia, puntosMesa, premioSiete, puntosJugador, totales, lugares, migrarV3, actualizar };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Puntos = api;
 })(this);
