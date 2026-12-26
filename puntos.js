@@ -19,8 +19,9 @@
     { id: 'cAltas', nombre: '8 a K', puntos: 10, tipo: 'carta' },
     { id: 'cBajas', nombre: '4 a 7', puntos: 5, tipo: 'carta' },
     { id: 'jokerLimpia', nombre: 'Joker limpia', puntos: 5000, tipo: 'premio' },
-    { id: 'jokerSucia', nombre: 'Joker sucia', puntos: 2000, tipo: 'premio' },
     { id: 'patos', nombre: 'Patos limpia', puntos: 4000, tipo: 'premio' },
+    // El id sigue siendo jokerSucia para leer los juegos ya guardados.
+    { id: 'jokerSucia', nombre: 'Patos sucia', puntos: 2000, tipo: 'premio' },
   ];
 
   // Con cuánto se baja según el total acumulado ("hasta" es inclusivo).

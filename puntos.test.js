@@ -20,9 +20,9 @@ test('cada concepto vale lo que debe', () => {
   for (const [d, esperado] of casos) assert.equal(P.puntosJugador(ronda([d]), 0), esperado, JSON.stringify(d));
 });
 
-test('sólo Joker limpia, Joker sucia y Patos tienen castigo', () => {
-  const conCastigo = P.CAMPOS.filter((c) => c.tipo === 'premio').map((c) => c.id);
-  assert.deepEqual(conCastigo, ['jokerLimpia', 'jokerSucia', 'patos']);
+test('sólo Joker limpia, Patos limpia y Patos sucia tienen castigo', () => {
+  const conCastigo = P.CAMPOS.filter((c) => c.tipo === 'premio').map((c) => c.nombre);
+  assert.deepEqual(conCastigo, ['Joker limpia', 'Patos limpia', 'Patos sucia']);
 });
 
 test('la ida da 500 sólo a quien se fue', () => {
